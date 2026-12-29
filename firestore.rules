@@ -1,0 +1,1222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'ndridavid86@gmail.com';
+    }
+
+    function isNotBanned() {
+      return isAdmin() || !exists(/databases/$(database)/documents/banned_users/$(request.auth.uid));
+    }
+
+    function isValidBannedUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300 &&
+             data.bannedBy is string && data.bannedBy == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             data.region is string && data.region.size() >= 2 && data.region.size() <= 80 &&
+              data.crops is list && data.crops.size() <= 40 &&
+             (data.crops.size() == 0 || data.crops[0] is string) &&
+             data.notificationsEnabled is bool &&
+             data.followedFarmerIds is list && data.followedFarmerIds.size() <= 50 &&
+             (data.followedFarmerIds.size() == 0 || data.followedFarmerIds[0] is string) &&
+             (!('gender' in data) || data.gender in ['', 'Masculin', 'Féminin']) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 24)) &&
+             (!('cityCommune' in data) || (data.cityCommune is string && data.cityCommune.size() <= 80)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 24)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 200000)) &&
+             (!('role' in data) || (data.role is string && data.role.size() <= 90)) &&
+             (!('roles' in data) || (data.roles is list && data.roles.size() >= 1 && data.roles.size() <= 5 && data.roles[0] is string && data.roles[0].size() <= 90)) &&
+             (!('profileVisible' in data) || data.profileVisible is bool) &&
+             (!('showCity' in data) || data.showCity is bool) &&
+             (!('showWhatsapp' in data) || data.showWhatsapp is bool) &&
+             (!('showPhone' in data) || data.showPhone is bool) &&
+             (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 120)) &&
+             (!('farmSize' in data) || (data.farmSize is string && data.farmSize.size() <= 60)) &&
+             (!('productionZone' in data) || (data.productionZone is string && data.productionZone.size() <= 120)) &&
+             (!('inCooperative' in data) || data.inCooperative is bool) &&
+             (!('cooperativeName' in data) || (data.cooperativeName is string && data.cooperativeName.size() <= 120)) &&
+             (!('purchaseVolume' in data) || (data.purchaseVolume is string && data.purchaseVolume.size() <= 80)) &&
+             (!('targetZones' in data) || (data.targetZones is list && data.targetZones.size() <= 20)) &&
+             (!('paymentMethods' in data) || (data.paymentMethods is list && data.paymentMethods.size() <= 10)) &&
+             (!('inputCategories' in data) || (data.inputCategories is list && data.inputCategories.size() <= 10)) &&
+             (!('deliveryService' in data) || (data.deliveryService is string && data.deliveryService.size() <= 80)) &&
+             (!('physicalAddress' in data) || (data.physicalAddress is string && data.physicalAddress.size() <= 160)) &&
+             (!('businessCatalog' in data) || (data.businessCatalog is string && data.businessCatalog.size() <= 160)) &&
+             (!('advisorSpecialties' in data) || (data.advisorSpecialties is list && data.advisorSpecialties.size() <= 12)) &&
+             (!('qualificationExperience' in data) || (data.qualificationExperience is string && data.qualificationExperience.size() <= 160)) &&
+             (!('supportModes' in data) || (data.supportModes is list && data.supportModes.size() <= 10)) &&
+             (!('verifiedMember' in data) || data.verifiedMember is bool) &&
+             (!('isVerified' in data) || data.isVerified is bool) &&
+             (!('verifiedUntilMillis' in data) || (data.verifiedUntilMillis is int && data.verifiedUntilMillis >= 0)) &&
+             (!('verifiedAt' in data) || data.verifiedAt is timestamp) &&
+             (!('verifiedUntil' in data) || data.verifiedUntil is timestamp) &&
+             (!('dailyDiagnosticsCount' in data) || (data.dailyDiagnosticsCount is int && data.dailyDiagnosticsCount >= 0)) &&
+             (!('lastDiagnosticDate' in data) || (data.lastDiagnosticDate is string && data.lastDiagnosticDate.size() <= 16)) &&
+             (!('activeListingsCount' in data) || (data.activeListingsCount is int && data.activeListingsCount >= 0)) &&
+             (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32)) &&
+             (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32)) &&
+             (!('referredByUserId' in data) || (data.referredByUserId is string && data.referredByUserId.size() <= 128)) &&
+             (!('referralRewardGranted' in data) || data.referralRewardGranted is bool) &&
+             (!('referralCount' in data) || (data.referralCount is int && data.referralCount >= 0)) &&
+             (!('firstLoginAt' in data) || (data.firstLoginAt is timestamp && data.firstLoginAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicMember(data, docUserId) {
+      return data.userId is string &&
+             data.userId == docUserId &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             data.role is string && data.role.size() <= 90 &&
+             data.photoUrl is string && data.photoUrl.size() <= 200000 &&
+             data.profileVisible is bool &&
+             data.cityCommune is string && data.cityCommune.size() <= 80 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 24 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 24 &&
+             data.starsCount is int && data.starsCount >= 0 && data.starsCount <= 5 &&
+             data.postsCount is int && data.postsCount >= 0 && data.postsCount <= 100000 &&
+             data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 100000 &&
+             data.likesReceived is int && data.likesReceived >= 0 && data.likesReceived <= 1000000 &&
+             (!('verifiedMember' in data) || data.verifiedMember is bool) &&
+             (!('isVerified' in data) || data.isVerified is bool) &&
+             (!('verifiedUntilMillis' in data) || (data.verifiedUntilMillis is int && data.verifiedUntilMillis >= 0)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+             data.authorRegion is string && data.authorRegion.size() >= 2 && data.authorRegion.size() <= 80 &&
+             data.cropTag is string && data.cropTag.size() >= 1 && data.cropTag.size() <= 40 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             (!('imageKey' in data) || (data.imageKey is string && data.imageKey.size() <= 500)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 120)) &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 24)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 24)) &&
+             (!('postKind' in data) || data.postKind in ['community', 'b2b_offer', 'b2b_request']) &&
+             (!('listingCategory' in data) || (data.listingCategory is string && data.listingCategory.size() <= 80)) &&
+             (!('priceFcfa' in data) || (data.priceFcfa is int && data.priceFcfa >= 0 && data.priceFcfa <= 500000000)) &&
+             (!('quantityLabel' in data) || (data.quantityLabel is string && data.quantityLabel.size() <= 80)) &&
+             (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 200000)) &&
+             (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 90)) &&
+             (!('photoDataList' in data) || (data.photoDataList is list && data.photoDataList.size() <= 5 && (data.photoDataList.size() == 0 || (data.photoDataList[0] is string && data.photoDataList[0].size() <= 160000)))) &&
+             (!('videoItems' in data) || (data.videoItems is list && data.videoItems.size() <= 5 && (data.videoItems.size() == 0 || (data.videoItems[0] is map && data.videoItems[0].label is string && data.videoItems[0].durationSec is int)))) &&
+             data.likedBy is list && data.likedBy.size() <= 200 &&
+             (data.likedBy.size() == 0 || data.likedBy[0] is string) &&
+             data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 100000 &&
+             data.commentCount is int && data.commentCount >= 0 && data.commentCount <= 100000 &&
+             (!('repostCount' in data) || (data.repostCount is int && data.repostCount >= 0 && data.repostCount <= 100000)) &&
+             (!('repostedFromPostId' in data) || (data.repostedFromPostId is string && data.repostedFromPostId.size() <= 128)) &&
+             (!('repostedFromAuthorName' in data) || (data.repostedFromAuthorName is string && data.repostedFromAuthorName.size() <= 80)) &&
+             data.visibility == 'community' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data, postId) {
+      return data.postId == postId &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+             data.authorRegion is string && data.authorRegion.size() >= 2 && data.authorRegion.size() <= 80 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+             data.visibility == 'community' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGuideOrder(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.guideId is string && data.guideId.size() >= 1 && data.guideId.size() <= 128 &&
+             data.guideTitle is string && data.guideTitle.size() >= 1 && data.guideTitle.size() <= 160 &&
+             data.amountFcfa is int && data.amountFcfa > 0 && data.amountFcfa <= 500000 &&
+             data.paymentMethod in ['wave', 'orange_money', 'mtn_momo'] &&
+             data.payerPhone is string && data.payerPhone.size() >= 8 && data.payerPhone.size() <= 20 &&
+             data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 &&
+             data.transactionRef is string && data.transactionRef.size() >= 3 && data.transactionRef.size() <= 60 &&
+             data.status in ['pending_validation', 'validated', 'rejected'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.type in ['daily_tip', 'member_activity'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 600 &&
+             data.readState is bool &&
+             (!('relatedPostId' in data) || (data.relatedPostId is string && data.relatedPostId.size() <= 128)) &&
+             (!('actorName' in data) || (data.actorName is string && data.actorName.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyTip(data) {
+      let hasPhotos = ('photoDataList' in data) && data.photoDataList is list && data.photoDataList.size() > 0;
+      let hasVideos = ('videoItems' in data) && data.videoItems is list && data.videoItems.size() > 0;
+      let hasDocs = ('documentItems' in data) && data.documentItems is list && data.documentItems.size() > 0;
+      let hasMedia = hasPhotos || hasVideos || hasDocs;
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() <= 4000 && (data.body.size() >= 5 || hasMedia) &&
+             data.cropTag is string && data.cropTag.size() >= 1 && data.cropTag.size() <= 40 &&
+             (!('photoDataList' in data) || (data.photoDataList is list && data.photoDataList.size() <= 5)) &&
+             (!('videoItems' in data) || (data.videoItems is list && data.videoItems.size() <= 5)) &&
+             (!('documentItems' in data) || (data.documentItems is list && data.documentItems.size() <= 5)) &&
+             data.visibility == 'community' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPostReport(data) {
+      return data.postId is string && data.postId.size() >= 1 && data.postId.size() <= 128 &&
+             data.postAuthorId is string && data.postAuthorId.size() >= 1 && data.postAuthorId.size() <= 128 &&
+             data.postAuthorName is string && data.postAuthorName.size() >= 1 && data.postAuthorName.size() <= 80 &&
+             data.postCropTag is string && data.postCropTag.size() >= 1 && data.postCropTag.size() <= 40 &&
+             data.postSnippet is string && data.postSnippet.size() <= 300 &&
+             data.reporterId is string && data.reporterId == request.auth.uid &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 100 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 400)) &&
+             data.status == 'pending' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSponsoredAd(data) {
+      return data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+             (!('priceFcfa' in data) || (data.priceFcfa is int && data.priceFcfa >= 0 && data.priceFcfa <= 100000000)) &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 80 &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 100)) &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 24)) &&
+             (!('photoData' in data) || (data.photoData is string && data.photoData.size() <= 160000)) &&
+             data.cropTag is string && data.cropTag.size() >= 1 && data.cropTag.size() <= 40 &&
+             data.durationDays in [1, 7, 30] &&
+             data.active is bool &&
+             data.startsAtMillis is int && data.startsAtMillis > 0 &&
+             data.expiresAtMillis is int && data.expiresAtMillis > data.startsAtMillis &&
+             data.visibility == 'community' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Private User Profile (owner and verified administrator only)
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'region', 'crops', 'notificationsEnabled', 'followedFarmerIds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'gender', 'region', 'crops', 'notificationsEnabled', 'followedFarmerIds', 'bio', 'whatsappNumber', 'cityCommune', 'phoneNumber', 'photoUrl', 'role', 'roles', 'businessName', 'farmSize', 'productionZone', 'inCooperative', 'cooperativeName', 'purchaseVolume', 'targetZones', 'paymentMethods', 'inputCategories', 'deliveryService', 'physicalAddress', 'businessCatalog', 'advisorSpecialties', 'qualificationExperience', 'supportModes', 'profileVisible', 'showCity', 'showWhatsapp', 'showPhone', 'dailyDiagnosticsCount', 'lastDiagnosticDate', 'activeListingsCount', 'referralCode', 'referredByCode', 'referredByUserId', 'referralRewardGranted', 'referralCount', 'firstLoginAt', 'createdAt', 'updatedAt']) &&
+                       (!('referralRewardGranted' in incoming()) || incoming().referralRewardGranted == false) &&
+                       (!('referralCount' in incoming()) || incoming().referralCount == 0) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() &&
+                           (!('verifiedMember' in incoming()) || incoming().verifiedMember is bool) &&
+                           (!('isVerified' in incoming()) || incoming().isVerified is bool) &&
+                           (!('verifiedUntilMillis' in incoming()) || (incoming().verifiedUntilMillis is int && incoming().verifiedUntilMillis >= 0)) &&
+                           (!('verifiedAt' in incoming()) || incoming().verifiedAt is timestamp) &&
+                           (!('verifiedUntil' in incoming()) || incoming().verifiedUntil is timestamp) &&
+                           (!('referralRewardGranted' in incoming()) || incoming().referralRewardGranted is bool) &&
+                           (!('referralCount' in incoming()) || (incoming().referralCount is int && incoming().referralCount >= 0)) &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['verifiedMember', 'isVerified', 'verifiedUntilMillis', 'verifiedAt', 'verifiedUntil', 'referralRewardGranted', 'referralCount', 'updatedAt'])) ||
+                         (request.auth.uid == userId &&
+                           (
+                             ('verifiedUntilMillis' in existing() &&
+                              existing().verifiedUntilMillis is int &&
+                              existing().verifiedUntilMillis > 0 &&
+                              request.time.toMillis() >= existing().verifiedUntilMillis) ||
+                             ('verifiedUntil' in existing() &&
+                              existing().verifiedUntil is timestamp &&
+                              request.time >= existing().verifiedUntil)
+                           ) &&
+                           incoming().verifiedMember == false &&
+                           incoming().isVerified == false &&
+                           incoming().verifiedUntilMillis == 0 &&
+                           (!('verifiedUntil' in incoming()) || incoming().verifiedUntil == existing().verifiedUntil) &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['verifiedMember', 'isVerified', 'verifiedUntilMillis', 'verifiedUntil', 'updatedAt'])) ||
+                         (request.auth.uid == userId &&
+                           isNotBanned() &&
+                           (!('firstLoginAt' in existing()) || incoming().firstLoginAt == existing().firstLoginAt) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gender', 'region', 'crops', 'notificationsEnabled', 'followedFarmerIds', 'bio', 'whatsappNumber', 'cityCommune', 'phoneNumber', 'photoUrl', 'role', 'roles', 'businessName', 'farmSize', 'productionZone', 'inCooperative', 'cooperativeName', 'purchaseVolume', 'targetZones', 'paymentMethods', 'inputCategories', 'deliveryService', 'physicalAddress', 'businessCatalog', 'advisorSpecialties', 'qualificationExperience', 'supportModes', 'profileVisible', 'showCity', 'showWhatsapp', 'showPhone', 'dailyDiagnosticsCount', 'lastDiagnosticDate', 'activeListingsCount', 'referralCode', 'referredByCode', 'referredByUserId', 'firstLoginAt', 'updatedAt']) &&
+                           isValidUserProfile(incoming()))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+
+      // 1b. User-scoped Notifications Subcollection
+      match /notifications/{notifId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(notifId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(notifId) &&
+                         (incoming().type == 'member_activity' || isAdmin()) &&
+                         incoming().keys().hasAll(['type', 'title', 'body', 'readState', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['type', 'title', 'body', 'readState', 'relatedPostId', 'actorName', 'createdAt', 'updatedAt']) &&
+                         isValidNotification(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(notifId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readState', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(notifId);
+      }
+    }
+
+    // 1c. Public Member Projection (only fields the user chose to make visible)
+    match /public_members/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       (
+                         (isNotBanned() &&
+                           request.auth.uid == userId &&
+                           incoming().keys().hasAll(['userId', 'displayName', 'role', 'photoUrl', 'profileVisible', 'cityCommune', 'whatsappNumber', 'phoneNumber', 'starsCount', 'postsCount', 'commentsCount', 'likesReceived', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'displayName', 'role', 'photoUrl', 'profileVisible', 'cityCommune', 'whatsappNumber', 'phoneNumber', 'starsCount', 'postsCount', 'commentsCount', 'likesReceived', 'updatedAt']) &&
+                           isValidPublicMember(incoming(), userId)) ||
+                         (isAdmin() &&
+                           incoming().keys().hasAll(['userId', 'displayName', 'role', 'photoUrl', 'profileVisible', 'cityCommune', 'whatsappNumber', 'phoneNumber', 'starsCount', 'postsCount', 'commentsCount', 'likesReceived', 'verifiedMember', 'verifiedUntilMillis', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'displayName', 'role', 'photoUrl', 'profileVisible', 'cityCommune', 'whatsappNumber', 'phoneNumber', 'starsCount', 'postsCount', 'commentsCount', 'likesReceived', 'verifiedMember', 'isVerified', 'verifiedUntilMillis', 'updatedAt']) &&
+                           isValidPublicMember(incoming(), userId))
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidPublicMember(incoming(), userId) &&
+                       (
+                         (isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['verifiedMember', 'isVerified', 'verifiedUntilMillis', 'updatedAt'])) ||
+                         (request.auth.uid == userId &&
+                           'verifiedUntilMillis' in existing() &&
+                           existing().verifiedUntilMillis is int &&
+                           existing().verifiedUntilMillis > 0 &&
+                           request.time.toMillis() >= existing().verifiedUntilMillis &&
+                           incoming().verifiedMember == false &&
+                           incoming().isVerified == false &&
+                           incoming().verifiedUntilMillis == 0 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['verifiedMember', 'isVerified', 'verifiedUntilMillis', 'updatedAt'])) ||
+                         (isNotBanned() &&
+                           request.auth.uid == userId &&
+                           !incoming().diff(existing()).affectedKeys().hasAny(['verifiedMember', 'isVerified', 'verifiedUntilMillis']) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'photoUrl', 'profileVisible', 'cityCommune', 'whatsappNumber', 'phoneNumber', 'starsCount', 'postsCount', 'commentsCount', 'likesReceived', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    // 1d. Banned Users (owner can check own status; admin has full moderation access)
+    match /banned_users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().bannedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'reason', 'bannedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'reason', 'bannedBy', 'createdAt']) &&
+                       isValidBannedUser(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(userId) &&
+                       isValidBannedUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 2. Community Social Feed Posts
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'community';
+      allow list: if isSignedIn() && resource.data.visibility == 'community';
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().likeCount == 0 &&
+                       incoming().likedBy.size() == 0 &&
+                       incoming().commentCount == 0 &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'authorRegion', 'cropTag', 'content', 'likedBy', 'likeCount', 'commentCount', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorRegion', 'cropTag', 'content', 'location', 'whatsappNumber', 'phoneNumber', 'postKind', 'listingCategory', 'priceFcfa', 'quantityLabel', 'imageKey', 'authorPhotoUrl', 'authorRole', 'photoDataList', 'videoItems', 'likedBy', 'likeCount', 'commentCount', 'repostCount', 'repostedFromPostId', 'repostedFromAuthorName', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility && (
+                         // Action 1: Author or verified admin edits post content/tag/media/location/whatsapp/B2B fields
+                         ((existing().authorId == request.auth.uid || isAdmin()) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['content', 'cropTag', 'location', 'whatsappNumber', 'phoneNumber', 'postKind', 'listingCategory', 'priceFcfa', 'quantityLabel', 'imageKey', 'authorPhotoUrl', 'authorRole', 'photoDataList', 'videoItems', 'updatedAt'])) ||
+                         // Action 2: Community member toggles like
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likedBy', 'likeCount', 'updatedAt']) &&
+                           incoming().likeCount >= existing().likeCount - 1 &&
+                           incoming().likeCount <= existing().likeCount + 1) ||
+                         // Action 3: Community member increments comment counter
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt']) &&
+                           incoming().commentCount == existing().commentCount + 1) ||
+                         // Action 4: Community member increments repost counter
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['repostCount', 'updatedAt']) &&
+                           (
+                             ('repostCount' in existing() && incoming().repostCount == existing().repostCount + 1) ||
+                             (!('repostCount' in existing()) && incoming().repostCount == 1)
+                           ))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && (existing().authorId == request.auth.uid || isAdmin());
+
+      // 2b. Comments Subcollection
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().visibility == 'community';
+        allow list: if isSignedIn() && resource.data.visibility == 'community';
+
+        allow create: if isSignedIn() &&
+                         isNotBanned() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'authorRegion', 'text', 'visibility', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'authorRegion', 'text', 'visibility', 'createdAt']) &&
+                         isValidComment(incoming(), postId) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(commentId) && (existing().authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 3. Manual Wave Guide Orders (clients can only submit Wave pending_validation; never self-approve!)
+    match /guide_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().paymentMethod == 'wave' &&
+                       incoming().status == 'pending_validation' &&
+                       incoming().keys().hasAll(['userId', 'guideId', 'guideTitle', 'amountFcfa', 'paymentMethod', 'payerPhone', 'referenceCode', 'transactionRef', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'guideId', 'guideTitle', 'amountFcfa', 'paymentMethod', 'payerPhone', 'referenceCode', 'transactionRef', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidGuideOrder(incoming());
+
+      // Prevent client-side self-approval; only verified admin can update status or resend access
+      allow update: if isAdmin() &&
+                       isValidId(orderId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['pending_validation', 'validated', 'rejected'] &&
+                       (!('accessResentAtMillis' in incoming()) || (incoming().accessResentAtMillis is int && incoming().accessResentAtMillis >= 0)) &&
+                       (!('adminNote' in incoming()) || (incoming().adminNote is string && incoming().adminNote.size() <= 300)) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'accessResentAtMillis', 'adminNote', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       (isAdmin() || (existing().userId == request.auth.uid && existing().status == 'pending_validation'));
+    }
+
+    // 4. Official Daily Agricultural Tips (admin-only write; community authenticated read)
+    match /daily_tips/{tipId} {
+      allow get: if isSignedIn() && isValidId(tipId) && existing().visibility == 'community';
+      allow list: if isSignedIn() && resource.data.visibility == 'community';
+
+      allow create: if isAdmin() &&
+                       isValidId(tipId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'title', 'body', 'cropTag', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'title', 'body', 'cropTag', 'photoDataList', 'videoItems', 'documentItems', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidDailyTip(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(tipId) &&
+                       isValidDailyTip(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'cropTag', 'photoDataList', 'videoItems', 'documentItems', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(tipId);
+    }
+
+    // 5. Post Reports (signed-in non-banned members can report; admin-only moderation read/update/delete)
+    match /post_reports/{reportId} {
+      allow get: if isAdmin() || (isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll(['postId', 'postAuthorId', 'postAuthorName', 'postCropTag', 'postSnippet', 'reporterId', 'reporterName', 'reason', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['postId', 'postAuthorId', 'postAuthorName', 'postCropTag', 'postSnippet', 'reporterId', 'reporterName', 'reason', 'details', 'status', 'createdAt']) &&
+                       isValidPostReport(incoming()) &&
+                       exists(/databases/$(database)/documents/posts/$(incoming().postId));
+
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       incoming().status in ['pending', 'resolved', 'dismissed'] &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // 6. Sponsored User Article Ads (1, 7, or 30 days — admin-only write; community authenticated read)
+    match /ads/{adId} {
+      allow get: if isSignedIn() && isValidId(adId) && existing().visibility == 'community';
+      allow list: if isSignedIn() && resource.data.visibility == 'community';
+
+      allow create: if isAdmin() &&
+                       isValidId(adId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['createdBy', 'title', 'description', 'sellerName', 'cropTag', 'durationDays', 'active', 'startsAtMillis', 'expiresAtMillis', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['createdBy', 'title', 'description', 'priceFcfa', 'sellerName', 'location', 'whatsappNumber', 'photoData', 'cropTag', 'durationDays', 'active', 'startsAtMillis', 'expiresAtMillis', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidSponsoredAd(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(adId) &&
+                       isValidSponsoredAd(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priceFcfa', 'sellerName', 'location', 'whatsappNumber', 'photoData', 'cropTag', 'durationDays', 'active', 'startsAtMillis', 'expiresAtMillis', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // 7. Immutable Admin Audit Log (append-only by verified admin; never update or delete)
+    match /admin_audit_logs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().actorUid == request.auth.uid &&
+                       incoming().actorEmail is string && incoming().actorEmail.size() <= 120 &&
+                       incoming().action is string && incoming().action.size() >= 2 && incoming().action.size() <= 80 &&
+                       incoming().targetType is string && incoming().targetType.size() >= 2 && incoming().targetType.size() <= 60 &&
+                       incoming().targetId is string && incoming().targetId.size() >= 1 && incoming().targetId.size() <= 128 &&
+                       incoming().summary is string && incoming().summary.size() >= 2 && incoming().summary.size() <= 400 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'summary', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+
+    // 8. Admin CMS Contents (cultures, fiches, maladies, calendrier cultural)
+    match /admin_contents/{contentId} {
+      allow get, list: if isAdmin() || (isSignedIn() && isNotBanned() && resource.data.status == 'publie');
+
+      allow create, update: if isAdmin() &&
+                               isValidId(contentId) &&
+                               incoming().contentType in ['culture', 'fiche', 'maladie', 'calendrier'] &&
+                               incoming().title is string && incoming().title.size() >= 2 && incoming().title.size() <= 160 &&
+                               incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                               incoming().body is string && incoming().body.size() <= 8000 &&
+                               incoming().status in ['brouillon', 'publie', 'archive'] &&
+                               (!('photoDataList' in incoming()) || (incoming().photoDataList is list && incoming().photoDataList.size() <= 5)) &&
+                               (!('seasonNote' in incoming()) || (incoming().seasonNote is string && incoming().seasonNote.size() <= 300)) &&
+                               incoming().updatedBy == request.auth.uid &&
+                               incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                               incoming().keys().hasAll(['contentType', 'title', 'cropTag', 'body', 'status', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['contentType', 'title', 'cropTag', 'body', 'status', 'photoDataList', 'seasonNote', 'updatedBy', 'createdAt', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(contentId);
+    }
+
+    // 9. Market Prices (authenticated read-only for the scrolling feed ticker under ads; admin-only write)
+    match /market_prices/{priceId} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isAdmin() &&
+                               isValidId(priceId) &&
+                               incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                               incoming().market is string && incoming().market.size() >= 2 && incoming().market.size() <= 100 &&
+                               incoming().region is string && incoming().region.size() >= 2 && incoming().region.size() <= 80 &&
+                               incoming().priceFcfa is int && incoming().priceFcfa > 0 && incoming().priceFcfa <= 50000000 &&
+                               incoming().unit is string && incoming().unit.size() >= 1 && incoming().unit.size() <= 40 &&
+                               incoming().recordedDateIso is string && incoming().recordedDateIso.size() >= 8 && incoming().recordedDateIso.size() <= 30 &&
+                               incoming().source is string && incoming().source.size() >= 2 && incoming().source.size() <= 120 &&
+                               incoming().updatedBy == request.auth.uid &&
+                               incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                               incoming().keys().hasAll(['cropTag', 'market', 'region', 'priceFcfa', 'unit', 'recordedDateIso', 'source', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['cropTag', 'market', 'region', 'priceFcfa', 'unit', 'recordedDateIso', 'source', 'updatedBy', 'createdAt', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(priceId);
+    }
+
+    // 10. Support Tickets (questions + photos from members; admin reads/replies/updates status)
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().userName is string && incoming().userName.size() >= 1 && incoming().userName.size() <= 80 &&
+                       incoming().subject is string && incoming().subject.size() >= 2 && incoming().subject.size() <= 140 &&
+                       incoming().message is string && incoming().message.size() >= 5 && incoming().message.size() <= 2000 &&
+                       (!('photoData' in incoming()) || (incoming().photoData is string && incoming().photoData.size() <= 160000)) &&
+                       (!('cropTag' in incoming()) || (incoming().cropTag is string && incoming().cropTag.size() <= 60)) &&
+                       incoming().status == 'nouvelle' &&
+                       incoming().adminReply == '' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'userName', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'subject', 'message', 'photoData', 'cropTag', 'status', 'adminReply', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['nouvelle', 'en_cours', 'resolue'] &&
+                       incoming().adminReply is string && incoming().adminReply.size() <= 2000 &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'repliedBy', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // 11. Admin Targeted & Scheduled Notifications
+    match /admin_notifications/{notifId} {
+      allow get, list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+                               isValidId(notifId) &&
+                               incoming().title is string && incoming().title.size() >= 2 && incoming().title.size() <= 140 &&
+                               incoming().body is string && incoming().body.size() >= 2 && incoming().body.size() <= 600 &&
+                               incoming().targetRegion is string && incoming().targetRegion.size() >= 1 && incoming().targetRegion.size() <= 80 &&
+                               incoming().targetCrop is string && incoming().targetCrop.size() >= 1 && incoming().targetCrop.size() <= 60 &&
+                               incoming().scheduledAtIso is string && incoming().scheduledAtIso.size() >= 8 && incoming().scheduledAtIso.size() <= 40 &&
+                               incoming().status in ['programmee', 'envoyee', 'annulee'] &&
+                               incoming().createdBy == request.auth.uid &&
+                               incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                               incoming().keys().hasAll(['title', 'body', 'targetRegion', 'targetCrop', 'scheduledAtIso', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['title', 'body', 'targetRegion', 'targetCrop', 'scheduledAtIso', 'status', 'createdBy', 'createdAt', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    // 12. Admin Shop Manuals (verified members read active; admin full CRUD)
+    match /shop_manuals/{manualId} {
+      allow get, list: if isAdmin() || (isSignedIn() && isNotBanned() && resource.data.active == true);
+
+      allow create, update: if isAdmin() &&
+                               isValidId(manualId) &&
+                               incoming().title is string && incoming().title.size() >= 2 && incoming().title.size() <= 160 &&
+                               incoming().author is string && incoming().author.size() >= 2 && incoming().author.size() <= 100 &&
+                               incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                               incoming().description is string && incoming().description.size() <= 1000 &&
+                               incoming().priceFcfa is int && incoming().priceFcfa >= 0 && incoming().priceFcfa <= 500000 &&
+                               incoming().freeGuide is bool &&
+                               incoming().active is bool &&
+                               incoming().updatedBy == request.auth.uid &&
+                               incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                               incoming().keys().hasAll(['title', 'author', 'cropTag', 'description', 'priceFcfa', 'freeGuide', 'active', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['title', 'author', 'cropTag', 'description', 'priceFcfa', 'freeGuide', 'active', 'updatedBy', 'createdAt', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(manualId);
+    }
+
+    // 13. Admin Backup Snapshots (admin-only)
+    match /admin_backups/{backupId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(backupId) &&
+                       incoming().label is string && incoming().label.size() >= 2 && incoming().label.size() <= 120 &&
+                       incoming().payloadJson is string && incoming().payloadJson.size() >= 2 && incoming().payloadJson.size() <= 250000 &&
+                       incoming().summaryCounts is string && incoming().summaryCounts.size() <= 300 &&
+                       incoming().verifiedRestorable is bool &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['label', 'payloadJson', 'summaryCounts', 'verifiedRestorable', 'createdBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['label', 'payloadJson', 'summaryCounts', 'verifiedRestorable', 'createdBy', 'createdAt']);
+
+      allow update: if isAdmin() &&
+                       isValidId(backupId) &&
+                       incoming().verifiedRestorable is bool &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['verifiedRestorable']);
+
+      allow delete: if isAdmin() && isValidId(backupId);
+    }
+
+    // 14. Admin Global Settings (admin-only)
+    match /admin_settings/{settingId} {
+      allow get, list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+                               isValidId(settingId) &&
+                               incoming().stalePriceDays is int && incoming().stalePriceDays >= 1 && incoming().stalePriceDays <= 90 &&
+                               incoming().priceAnomalyPct is int && incoming().priceAnomalyPct >= 10 && incoming().priceAnomalyPct <= 300 &&
+                               incoming().backupDailyEnabled is bool &&
+                               (!('adminPasscodeHash' in incoming()) || (incoming().adminPasscodeHash is string && incoming().adminPasscodeHash.size() <= 300)) &&
+                               (!('adminPasscodeSalt' in incoming()) || (incoming().adminPasscodeSalt is string && incoming().adminPasscodeSalt.size() <= 120)) &&
+                               (!('weatherSourceStatus' in incoming()) || (incoming().weatherSourceStatus is string && incoming().weatherSourceStatus.size() <= 200)) &&
+                               incoming().updatedBy == request.auth.uid &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                                              incoming().keys().hasAll(['stalePriceDays', 'priceAnomalyPct', 'backupDailyEnabled', 'updatedBy', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['stalePriceDays', 'priceAnomalyPct', 'backupDailyEnabled', 'adminPasscodeHash', 'adminPasscodeSalt', 'weatherSourceStatus', 'updatedBy', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // ---- Helpers for Suite Access & Expert Network (Membre vérifié requis) ----
+    function isVerifiedMember() {
+      return isAdmin() || (
+        isSignedIn() &&
+        isNotBanned() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verifiedMember == true ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isVerified == true
+        ) &&
+        (
+          !('verifiedUntilMillis' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verifiedUntilMillis == 0 ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verifiedUntilMillis > request.time.toMillis()
+        ) &&
+        (
+          !('verifiedUntil' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verifiedUntil > request.time
+        )
+      );
+    }
+
+    function isActiveExpert() {
+      return isSignedIn() && isNotBanned();
+    }
+
+    // 15. Farm Finance Entries (STRICTLY verified members only, owner-isolated)
+    match /farm_finance_entries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || (isVerifiedMember() && resource.data.userId == request.auth.uid));
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(entryId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().entryType in ['depense', 'revenu'] &&
+                       incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60 &&
+                       incoming().amountFcfa is int && incoming().amountFcfa > 0 && incoming().amountFcfa <= 500000000 &&
+                       incoming().label is string && incoming().label.size() >= 1 && incoming().label.size() <= 160 &&
+                       (!('parcelId' in incoming()) || (incoming().parcelId is string && incoming().parcelId.size() <= 128)) &&
+                       (!('parcelName' in incoming()) || (incoming().parcelName is string && incoming().parcelName.size() <= 100)) &&
+                       (!('cropTag' in incoming()) || (incoming().cropTag is string && incoming().cropTag.size() <= 60)) &&
+                       (!('cycleLabel' in incoming()) || (incoming().cycleLabel is string && incoming().cycleLabel.size() <= 80)) &&
+                       incoming().dateIso is string && incoming().dateIso.size() >= 8 && incoming().dateIso.size() <= 30 &&
+                       (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 400)) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'entryType', 'category', 'amountFcfa', 'label', 'dateIso', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'entryType', 'category', 'amountFcfa', 'label', 'parcelId', 'parcelName', 'cropTag', 'cycleLabel', 'dateIso', 'notes', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid)) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().entryType in ['depense', 'revenu'] &&
+                       incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60 &&
+                       incoming().amountFcfa is int && incoming().amountFcfa > 0 && incoming().amountFcfa <= 500000000 &&
+                       incoming().label is string && incoming().label.size() >= 1 && incoming().label.size() <= 160 &&
+                       incoming().dateIso is string && incoming().dateIso.size() >= 8 && incoming().dateIso.size() <= 30 &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(entryId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+    }
+
+    // 16. GPS Farm Parcels & Rotation History (STRICTLY verified members only, owner-isolated)
+    match /farm_parcels/{parcelId} {
+      allow get: if isSignedIn() && isValidId(parcelId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || (isVerifiedMember() && resource.data.userId == request.auth.uid));
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(parcelId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 100 &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       (!('region' in incoming()) || (incoming().region is string && incoming().region.size() <= 80)) &&
+                       (!('cityName' in incoming()) || (incoming().cityName is string && incoming().cityName.size() <= 80)) &&
+                       incoming().polygonPoints is list && incoming().polygonPoints.size() <= 50 &&
+                       incoming().areaSqMeters is number && incoming().areaSqMeters >= 0 && incoming().areaSqMeters <= 500000000 &&
+                       incoming().perimeterMeters is number && incoming().perimeterMeters >= 0 && incoming().perimeterMeters <= 500000 &&
+                       incoming().centerLat is number && incoming().centerLat >= -90 && incoming().centerLat <= 90 &&
+                       incoming().centerLon is number && incoming().centerLon >= -180 && incoming().centerLon <= 180 &&
+                       (!('rotationHistory' in incoming()) || (incoming().rotationHistory is list && incoming().rotationHistory.size() <= 30)) &&
+                       (!('soilType' in incoming()) || (incoming().soilType is string && incoming().soilType.size() <= 80)) &&
+                       (!('sowingDateIso' in incoming()) || (incoming().sowingDateIso is string && incoming().sowingDateIso.size() <= 30)) &&
+                       (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 500)) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'name', 'cropTag', 'polygonPoints', 'areaSqMeters', 'perimeterMeters', 'centerLat', 'centerLon', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'cropTag', 'region', 'cityName', 'polygonPoints', 'areaSqMeters', 'perimeterMeters', 'centerLat', 'centerLon', 'rotationHistory', 'soilType', 'sowingDateIso', 'notes', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(parcelId) &&
+                       (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid)) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 100 &&
+                       incoming().polygonPoints is list && incoming().polygonPoints.size() <= 50 &&
+                       incoming().areaSqMeters is number && incoming().areaSqMeters >= 0 && incoming().areaSqMeters <= 500000000 &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(parcelId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+    }
+
+    // 17. Traceability Logs & Certification Records (STRICTLY verified members only, owner-isolated)
+    match /traceability_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || (isVerifiedMember() && resource.data.userId == request.auth.uid));
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       incoming().activityType in ['semis', 'repiquage', 'fertilisation', 'traitement_phyto', 'irrigation', 'sarclage', 'recolte', 'controle_qualite', 'stockage', 'autre'] &&
+                       (!('parcelId' in incoming()) || (incoming().parcelId is string && incoming().parcelId.size() <= 128)) &&
+                       (!('parcelName' in incoming()) || (incoming().parcelName is string && incoming().parcelName.size() <= 100)) &&
+                       (!('productName' in incoming()) || (incoming().productName is string && incoming().productName.size() <= 120)) &&
+                       (!('quantityLabel' in incoming()) || (incoming().quantityLabel is string && incoming().quantityLabel.size() <= 80)) &&
+                       (!('lotNumber' in incoming()) || (incoming().lotNumber is string && incoming().lotNumber.size() <= 80)) &&
+                       incoming().phiDays is int && incoming().phiDays >= 0 && incoming().phiDays <= 180 &&
+                       (!('operatorName' in incoming()) || (incoming().operatorName is string && incoming().operatorName.size() <= 80)) &&
+                       incoming().dateIso is string && incoming().dateIso.size() >= 8 && incoming().dateIso.size() <= 30 &&
+                       (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 600)) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'cropTag', 'activityType', 'phiDays', 'dateIso', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'parcelId', 'parcelName', 'cropTag', 'activityType', 'productName', 'quantityLabel', 'lotNumber', 'phiDays', 'operatorName', 'dateIso', 'notes', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(logId) &&
+                       (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid)) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(logId) && (isAdmin() || (isVerifiedMember() && existing().userId == request.auth.uid));
+    }
+
+    // 18. User Trust Reviews & Ratings (verified members only, no self-rating, immutable content)
+    match /user_reviews/{reviewId} {
+      allow get, list: if isVerifiedMember();
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(reviewId) &&
+                       incoming().reviewerId == request.auth.uid &&
+                       incoming().targetUserId is string && incoming().targetUserId.size() >= 1 && incoming().targetUserId.size() <= 128 &&
+                       incoming().targetUserId != request.auth.uid &&
+                       incoming().reviewerName is string && incoming().reviewerName.size() >= 1 && incoming().reviewerName.size() <= 80 &&
+                       incoming().targetUserName is string && incoming().targetUserName.size() >= 1 && incoming().targetUserName.size() <= 80 &&
+                       incoming().contextType in ['transaction', 'echange', 'publication', 'conseil', 'paiement', 'livraison'] &&
+                       incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+                       incoming().comment is string && incoming().comment.size() <= 500 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['reviewerId', 'reviewerName', 'targetUserId', 'targetUserName', 'contextType', 'rating', 'comment', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reviewerId', 'reviewerName', 'targetUserId', 'targetUserName', 'contextType', 'rating', 'comment', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reviewId) && (existing().reviewerId == request.auth.uid || isAdmin());
+    }
+
+    // 19. Paid Expert Network Subscriptions (25 000 FCFA / mois, Wave https://pay.wave.com/m/M_mC8hSNzT5XjW/c/ci/ — capture WhatsApp 01 53 31 72 98, admin-only approval)
+    match /expert_subscriptions/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().displayName is string && incoming().displayName.size() >= 2 && incoming().displayName.size() <= 100 &&
+                       incoming().specialty is string && incoming().specialty.size() >= 2 && incoming().specialty.size() <= 120 &&
+                       (!('organization' in incoming()) || (incoming().organization is string && incoming().organization.size() <= 120)) &&
+                       incoming().amountFcfa == 25000 &&
+                       incoming().paymentMethod == 'wave' &&
+                       incoming().payerPhone is string && incoming().payerPhone.size() >= 8 && incoming().payerPhone.size() <= 24 &&
+                       incoming().transactionRef is string && incoming().transactionRef.size() >= 3 && incoming().transactionRef.size() <= 60 &&
+                       incoming().status == 'pending_validation' &&
+                       incoming().expiresAtMillis == 0 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'specialty', 'amountFcfa', 'paymentMethod', 'payerPhone', 'transactionRef', 'status', 'expiresAtMillis', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'specialty', 'organization', 'amountFcfa', 'paymentMethod', 'payerPhone', 'transactionRef', 'status', 'expiresAtMillis', 'adminNote', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(userId) && (
+        (isAdmin() &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status in ['pending_validation', 'active', 'rejected', 'expired'] &&
+          incoming().expiresAtMillis is int && incoming().expiresAtMillis >= 0 &&
+          (!('adminNote' in incoming()) || (incoming().adminNote is string && incoming().adminNote.size() <= 300)) &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'expiresAtMillis', 'adminNote', 'updatedAt'])) ||
+        (isSignedIn() &&
+          isNotBanned() &&
+          request.auth.uid == userId &&
+          existing().status in ['rejected', 'expired'] &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().amountFcfa == 25000 &&
+          incoming().paymentMethod == 'wave' &&
+          incoming().status == 'pending_validation' &&
+          incoming().expiresAtMillis == 0 &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)
+      );
+
+      allow delete: if isValidId(userId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'pending_validation'));
+    }
+
+    // 20. Expert Network Posts (alerts, discussions, diagnostics — read/comment by verified members or active experts; publish requires active expert or admin)
+    match /expert_posts/{postId} {
+      allow get: if (isVerifiedMember() || isActiveExpert()) && isValidId(postId) && existing().visibility == 'community';
+      allow list: if (isVerifiedMember() || isActiveExpert()) && resource.data.visibility == 'community';
+
+      allow create: if isActiveExpert() &&
+                       isNotBanned() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().authorName is string && incoming().authorName.size() >= 2 && incoming().authorName.size() <= 100 &&
+                       incoming().authorSpecialty is string && incoming().authorSpecialty.size() >= 2 && incoming().authorSpecialty.size() <= 120 &&
+                       incoming().postType in ['alerte_epidemie', 'alerte_meteo', 'bonne_pratique', 'discussion', 'diagnostic', 'suivi'] &&
+                       incoming().title is string && incoming().title.size() >= 2 && incoming().title.size() <= 140 &&
+                       incoming().body is string && incoming().body.size() >= 5 && incoming().body.size() <= 3000 &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       (!('region' in incoming()) || (incoming().region is string && incoming().region.size() <= 80)) &&
+                       (!('photoData' in incoming()) || (incoming().photoData is string && incoming().photoData.size() <= 160000)) &&
+                       incoming().likedBy is list && incoming().likedBy.size() <= 200 &&
+                       incoming().likeCount == 0 &&
+                       incoming().commentCount == 0 &&
+                       incoming().visibility == 'community' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'authorSpecialty', 'postType', 'title', 'body', 'cropTag', 'likedBy', 'likeCount', 'commentCount', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorSpecialty', 'postType', 'title', 'body', 'cropTag', 'region', 'photoData', 'likedBy', 'likeCount', 'commentCount', 'visibility', 'createdAt', 'updatedAt']);
+
+      allow update: if (isVerifiedMember() || isActiveExpert()) &&
+                       isNotBanned() &&
+                       isValidId(postId) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility && (
+                         ((existing().authorId == request.auth.uid && isActiveExpert()) || isAdmin()) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'cropTag', 'region', 'postType', 'photoData', 'updatedAt']) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likedBy', 'likeCount', 'updatedAt']) &&
+                           incoming().likeCount >= existing().likeCount - 1 &&
+                           incoming().likeCount <= existing().likeCount + 1) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt']) &&
+                           incoming().commentCount == existing().commentCount + 1)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if (isVerifiedMember() || isActiveExpert()) && isValidId(postId) && isValidId(commentId) && existing().visibility == 'community';
+        allow list: if (isVerifiedMember() || isActiveExpert()) && resource.data.visibility == 'community';
+
+        allow create: if (isVerifiedMember() || isActiveExpert()) &&
+                         isNotBanned() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().postId == postId &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+                         incoming().isExpertAuthor is bool &&
+                         incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 800 &&
+                         incoming().visibility == 'community' &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'isExpertAuthor', 'text', 'visibility', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'isExpertAuthor', 'text', 'visibility', 'createdAt']) &&
+                         exists(/databases/$(database)/documents/expert_posts/$(postId));
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(commentId) && (existing().authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 21. Producer Segmented Stock Sheets (readable by signed-in members; free members can publish up to 2/month standard lots without verified badge or flash boost)
+    match /producer_stocks/{stockId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(stockId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       incoming().cropFamily in ['rente_export', 'vivriere_cereale', 'maraichere_perissable'] &&
+                       incoming().tonnageEstimated is number && incoming().tonnageEstimated >= 0 && incoming().tonnageEstimated <= 50000 &&
+                       incoming().status in ['disponible', 'reserve', 'vendu'] &&
+                       (!('priceFcfaPerKg' in incoming()) || (incoming().priceFcfaPerKg is int && incoming().priceFcfaPerKg >= 0 && incoming().priceFcfaPerKg <= 10000000)) &&
+                       (!('producerPhone' in incoming()) || (incoming().producerPhone is string && incoming().producerPhone.size() <= 24)) &&
+                       (!('photoData' in incoming()) || (incoming().photoData is string && incoming().photoData.size() <= 160000)) &&
+                       (isVerifiedMember() || (
+                         (!('isOwnerVerified' in incoming()) || incoming().isOwnerVerified == false) &&
+                         (!('flashSale' in incoming()) || incoming().flashSale == false)
+                       )) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'cropTag', 'cropFamily', 'tonnageEstimated', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'ownerName', 'isOwnerVerified', 'cropTag', 'cropFamily',
+                         'tonnageEstimated', 'availableDateIso', 'villageCity', 'gpsLat', 'gpsLon',
+                         'photoData', 'priceFcfaPerKg', 'producerPhone', 'status', 'humidityPct',
+                         'nutCountGraining', 'certification', 'coopNumber', 'linkedParcelId',
+                         'packagingType', 'dryingState', 'truckAccess', 'flashSale',
+                         'freshnessHoursLeft', 'caliber', 'pickupDeadlineIso',
+                         'coldChainAvailable', 'cratesAvailable', 'notes', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(stockId) &&
+                       (isAdmin() || existing().userId == request.auth.uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['disponible', 'reserve', 'vendu'] &&
+                       incoming().cropFamily in ['rente_export', 'vivriere_cereale', 'maraichere_perissable'] &&
+                       (!('photoData' in incoming()) || (incoming().photoData is string && incoming().photoData.size() <= 160000)) &&
+                       (isVerifiedMember() || (
+                         (!('isOwnerVerified' in incoming()) || incoming().isOwnerVerified == false) &&
+                         (!('flashSale' in incoming()) || incoming().flashSale == false)
+                       )) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(stockId) && (isAdmin() || existing().userId == request.auth.uid);
+    }
+
+    // 22. Buyer Order Calls & Purchase Contracts (RFQs)
+    match /buyer_order_calls/{orderId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(orderId) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       incoming().cropFamily in ['rente_export', 'vivriere_cereale', 'maraichere_perissable'] &&
+                       incoming().quantityTons is number && incoming().quantityTons > 0 && incoming().quantityTons <= 50000 &&
+                       incoming().paymentMode in ['a_la_livraison', 'instantane_livraison'] &&
+                       incoming().status in ['ouvert', 'en_negociation', 'contrat_signe', 'cloture'] &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['buyerId', 'cropTag', 'cropFamily', 'quantityTons', 'paymentMode', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'buyerId', 'buyerName', 'isBuyerVerified', 'buyerPhone', 'cropTag', 'cropFamily',
+                         'quantityTons', 'caliberSpec', 'deadlineDateIso', 'region', 'offeredPriceFcfaPerKg',
+                         'paymentMode', 'logisticsVehicle', 'estimatedTransportFcfa', 'carrierRequested',
+                         'notes', 'status', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       (isAdmin() || (isVerifiedMember() && existing().buyerId == request.auth.uid)) &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['ouvert', 'en_negociation', 'contrat_signe', 'cloture'] &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(orderId) && (isAdmin() || (isVerifiedMember() && existing().buyerId == request.auth.uid));
+    }
+
+    // 23. Supplier Input Catalog Offers (free members can publish up to 2 standard products; verified unlocks Official Badge, QR, harvest credit & targeted ads)
+    match /input_catalog_offers/{offerId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(offerId) &&
+                       incoming().supplierId == request.auth.uid &&
+                       incoming().productName is string && incoming().productName.size() >= 2 && incoming().productName.size() <= 140 &&
+                       incoming().homologationNumber is string && incoming().homologationNumber.size() <= 80 &&
+                       incoming().inputCategory in ['engrais', 'fongicide', 'insecticide', 'herbicide', 'semence', 'materiel'] &&
+                       incoming().stockUnits is int && incoming().stockUnits >= 0 && incoming().stockUnits <= 1000000 &&
+                       incoming().unitPriceFcfa is int && incoming().unitPriceFcfa >= 0 && incoming().unitPriceFcfa <= 50000000 &&
+                       (!('shopAddress' in incoming()) || (incoming().shopAddress is string && incoming().shopAddress.size() <= 160)) &&
+                       (!('targetedCrop' in incoming()) || (incoming().targetedCrop is string && incoming().targetedCrop.size() <= 80)) &&
+                       (!('targetedRegion' in incoming()) || (incoming().targetedRegion is string && incoming().targetedRegion.size() <= 80)) &&
+                       (isVerifiedMember() || (
+                         (!('isSupplierVerified' in incoming()) || incoming().isSupplierVerified == false) &&
+                         (!('creditHarvestAllowed' in incoming()) || incoming().creditHarvestAllowed == false) &&
+                         (!('targetedAdActive' in incoming()) || incoming().targetedAdActive == false)
+                       )) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['supplierId', 'productName', 'homologationNumber', 'inputCategory', 'stockUnits', 'unitPriceFcfa', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'supplierId', 'supplierName', 'isSupplierVerified', 'supplierPhone', 'productName',
+                         'inputCategory', 'targetCropTags', 'homologationNumber', 'qrVerificationCode',
+                         'depotRegion', 'depotCity', 'stockUnits', 'unitLabel', 'unitPriceFcfa',
+                         'creditHarvestAllowed', 'creditTermsLabel', 'dosageSummary', 'precautions',
+                         'tutorialUrl', 'shopAddress', 'targetedCrop', 'targetedRegion', 'targetedAdActive',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(offerId) &&
+                       (isAdmin() || existing().supplierId == request.auth.uid) &&
+                       incoming().supplierId == existing().supplierId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isVerifiedMember() || (
+                         (!('isSupplierVerified' in incoming()) || incoming().isSupplierVerified == false) &&
+                         (!('creditHarvestAllowed' in incoming()) || incoming().creditHarvestAllowed == false) &&
+                         (!('targetedAdActive' in incoming()) || incoming().targetedAdActive == false)
+                       )) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isSignedIn() && isValidId(offerId) && (isAdmin() || existing().supplierId == request.auth.uid);
+    }
+
+    // 24. Agro Tele-Diagnostics (photo leaf/soil requests + neutral cost/gain diagnosis)
+    match /agro_diagnostics/{diagId} {
+      allow get, list: if isVerifiedMember() || isActiveExpert();
+
+      allow create: if isVerifiedMember() &&
+                       isNotBanned() &&
+                       isValidId(diagId) &&
+                       incoming().producerId == request.auth.uid &&
+                       incoming().cropTag is string && incoming().cropTag.size() >= 1 && incoming().cropTag.size() <= 60 &&
+                       incoming().cropFamily in ['rente_export', 'vivriere_cereale', 'maraichere_perissable'] &&
+                       incoming().symptomNotes is string && incoming().symptomNotes.size() >= 4 && incoming().symptomNotes.size() <= 1500 &&
+                       (!('photoData' in incoming()) || (incoming().photoData is string && incoming().photoData.size() <= 160000)) &&
+                       incoming().status == 'nouveau' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().keys().hasAll(['producerId', 'cropTag', 'cropFamily', 'symptomNotes', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'producerId', 'producerName', 'producerPhone', 'cropTag', 'cropFamily',
+                         'region', 'symptomNotes', 'photoData', 'status', 'advisorId', 'advisorName',
+                         'diagnosisText', 'solutionCostFcfa', 'expectedGainLabel', 'neutralAdvice',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(diagId) &&
+                       isNotBanned() &&
+                       (isAdmin() || isActiveExpert() || (isVerifiedMember() && (existing().producerId == request.auth.uid || incoming().advisorId == request.auth.uid))) &&
+                       incoming().producerId == existing().producerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['nouveau', 'en_cours', 'resolu'] &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'advisorId', 'advisorName', 'diagnosisText', 'solutionCostFcfa',
+                         'expectedGainLabel', 'neutralAdvice', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(diagId) && (isAdmin() || existing().producerId == request.auth.uid);
+    }
+
+    // 25. Referral Codes Directory (code -> owner UID)
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(code) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().code == code &&
+                       incoming().displayName is string && incoming().displayName.size() <= 80 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['code', 'userId', 'displayName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['code', 'userId', 'displayName', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+    }
+
+    // 26. Referral Claims (1 free month for referrer & referred after admin validation)
+    match /referrals/{referredUid} {
+      allow get: if isSignedIn() && isValidId(referredUid) && (isAdmin() || request.auth.uid == referredUid || existing().referrerUserId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && (resource.data.referredUserId == request.auth.uid || resource.data.referrerUserId == request.auth.uid));
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(referredUid) &&
+                       request.auth.uid == referredUid &&
+                       incoming().referredUserId == request.auth.uid &&
+                       incoming().referrerUserId is string && incoming().referrerUserId != request.auth.uid &&
+                       incoming().referrerCode is string && incoming().referrerCode.size() >= 4 && incoming().referrerCode.size() <= 32 &&
+                       incoming().referrerCode.matches('^[A-Z0-9\\-]+$') &&
+                       exists(/databases/$(database)/documents/referral_codes/$(incoming().referrerCode)) &&
+                       get(/databases/$(database)/documents/referral_codes/$(incoming().referrerCode)).data.userId == incoming().referrerUserId &&
+                       incoming().referredName is string && incoming().referredName.size() <= 80 &&
+                       incoming().status == 'pending' &&
+                       incoming().rewardDays == 30 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['referrerUserId', 'referrerCode', 'referredUserId', 'referredName', 'status', 'rewardDays', 'createdAt']) &&
+                       incoming().keys().hasOnly(['referrerUserId', 'referrerCode', 'referredUserId', 'referredName', 'status', 'rewardDays', 'createdAt']);
+
+      allow update: if isAdmin() &&
+                       isValidId(referredUid) &&
+                       incoming().referrerUserId == existing().referrerUserId &&
+                       incoming().referredUserId == existing().referredUserId &&
+                       incoming().status in ['validated', 'rejected'] &&
+                       incoming().reviewedAt is timestamp && incoming().reviewedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedAt']);
+
+      allow delete: if isAdmin();
+    }
+  }
+}
+

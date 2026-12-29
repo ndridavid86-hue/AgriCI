@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil agricole complet d'un membre en Côte d'Ivoire (privé, accessible au propriétaire et à l'administrateur uniquement).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth du propriétaire." },
+        "displayName": { "type": "string", "description": "Nom et prénoms obligatoires." },
+        "region": { "type": "string", "description": "Ville / commune (synchronisée pour compatibilité)." },
+        "cityCommune": { "type": "string", "description": "Ville / commune en Côte d'Ivoire." },
+        "crops": { "type": "array", "description": "Cultures principales (Cacao, Hévéa, Anacarde, etc.)." },
+        "notificationsEnabled": { "type": "boolean", "description": "Préférence d'alertes." },
+        "followedFarmerIds": { "type": "array", "description": "Identifiants des membres suivis." },
+        "bio": { "type": "string", "description": "Courte présentation de l'exploitation." },
+        "whatsappNumber": { "type": "string", "description": "Numéro WhatsApp obligatoire (+225)." },
+        "phoneNumber": { "type": "string", "description": "Numéro de téléphone obligatoire (+225)." },
+        "photoUrl": { "type": "string", "description": "Photo de profil obligatoire (data URI JPEG compressée ou URL)." },
+        "role": { "type": "string", "description": "Rôle dans la filière agricole." },
+        "profileVisible": { "type": "boolean", "description": "Visibilité globale du profil aux autres membres." },
+        "showCity": { "type": "boolean", "description": "Afficher la ville / commune aux membres." },
+        "showWhatsapp": { "type": "boolean", "description": "Afficher le numéro WhatsApp aux membres." },
+        "showPhone": { "type": "boolean", "description": "Afficher le numéro de téléphone aux membres." },
+        "isVerified": { "type": "boolean", "description": "Statut Compte Vérifié activé manuellement par l'administrateur." },
+        "verifiedMember": { "type": "boolean", "description": "Alias historique synchronisé avec isVerified." },
+        "verifiedUntilMillis": { "type": "integer", "description": "Date d'expiration du statut Vérifié (ms) pour compatibilité." },
+        "verifiedAt": { "type": "string", "format": "date-time", "description": "Date d'activation du badge Vérifié." },
+        "verifiedUntil": { "type": "string", "format": "date-time", "description": "Date d'expiration du statut Vérifié." },
+        "dailyDiagnosticsCount": { "type": "integer", "description": "Nombre de diagnostics IA effectués aujourd'hui." },
+        "lastDiagnosticDate": { "type": "string", "description": "Date du dernier diagnostic au format YYYY-MM-DD." },
+        "activeListingsCount": { "type": "integer", "description": "Nombre d'annonces actives publiées sur le Marché B2B." },
+        "referralCode": { "type": "string", "description": "Code de parrainage unique de l'utilisateur (ex. AGRI-ABC123)." },
+        "referredByCode": { "type": "string", "description": "Code de parrainage utilisé lors de l'inscription." },
+        "referredByUserId": { "type": "string", "description": "UID du parrain." },
+        "referralRewardGranted": { "type": "boolean", "description": "Indique si la récompense d'un mois gratuit a déjà été accordée au filleul." },
+        "referralCount": { "type": "integer", "description": "Nombre de parrainages validés par l'administrateur." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "region", "crops", "notificationsEnabled", "followedFarmerIds", "createdAt", "updatedAt"]
+    },
+    "PublicMember": {
+      "title": "PublicMember",
+      "description": "Projection publique du profil exposant uniquement les champs non verrouillés et les étoiles d'activité.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth." },
+        "displayName": { "type": "string", "description": "Nom et prénoms." },
+        "role": { "type": "string", "description": "Rôle agricole." },
+        "photoUrl": { "type": "string", "description": "Photo de profil." },
+        "profileVisible": { "type": "boolean", "description": "Statut de visibilité choisi par le membre." },
+        "cityCommune": { "type": "string", "description": "Ville/commune si non verrouillée." },
+        "whatsappNumber": { "type": "string", "description": "WhatsApp si non verrouillé." },
+        "phoneNumber": { "type": "string", "description": "Téléphone si non verrouillé." },
+        "starsCount": { "type": "integer", "description": "Étoiles d'activité (0 à 5)." },
+        "postsCount": { "type": "integer", "description": "Nombre de publications." },
+        "commentsCount": { "type": "integer", "description": "Nombre de commentaires." },
+        "likesReceived": { "type": "integer", "description": "Total de J'aime reçus." },
+        "isVerified": { "type": "boolean", "description": "Badge bouclier Vérifié." },
+        "verifiedMember": { "type": "boolean", "description": "Alias historique synchronisé avec isVerified." },
+        "verifiedUntilMillis": { "type": "integer", "description": "Date d'expiration du statut Vérifié (ms)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "role", "photoUrl", "profileVisible", "cityCommune", "whatsappNumber", "phoneNumber", "starsCount", "postsCount", "commentsCount", "likesReceived", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Publication sur le fil d'actualité communautaire des planteurs.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "UID de l'auteur." },
+        "authorName": { "type": "string", "description": "Nom affiché de l'auteur." },
+        "authorRegion": { "type": "string", "description": "Ville / région de l'auteur." },
+        "authorPhotoUrl": { "type": "string", "description": "Photo de profil de l'auteur." },
+        "authorRole": { "type": "string", "description": "Rôle agricole de l'auteur." },
+        "cropTag": { "type": "string", "description": "Catégorie agricole de la publication." },
+        "content": { "type": "string", "description": "Texte du conseil, question ou annonce B2B." },
+        "location": { "type": "string", "description": "Ville / localité de l'annonce." },
+        "whatsappNumber": { "type": "string", "description": "Numéro WhatsApp (+225)." },
+        "phoneNumber": { "type": "string", "description": "Numéro d'appel téléphonique (+225)." },
+        "postKind": { "type": "string", "enum": ["community", "b2b_offer", "b2b_request"], "description": "Type : fil communautaire, offre B2B ou demande d'achat B2B." },
+        "listingCategory": { "type": "string", "description": "Catégorie Marketplace B2B." },
+        "priceFcfa": { "type": "integer", "description": "Prix en FCFA pour les annonces B2B." },
+        "quantityLabel": { "type": "string", "description": "Quantité / unité (ex. 2 tonnes, 50 sacs)." },
+        "imageKey": { "type": "string", "description": "Clé visuelle pour les publications d'exemple." },
+        "photoDataList": { "type": "array", "description": "Jusqu'à 5 photos compressées (data URI JPEG)." },
+        "videoItems": { "type": "array", "description": "Jusqu'à 5 vidéos (métadonnées + URI local)." },
+        "likedBy": { "type": "array", "description": "Liste bornée des UID ayant aimé." },
+        "likeCount": { "type": "integer", "description": "Nombre de mentions J'aime." },
+        "commentCount": { "type": "integer", "description": "Nombre de commentaires." },
+        "visibility": { "type": "string", "enum": ["community"], "description": "Visibilité communautaire." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["authorId", "authorName", "authorRegion", "cropTag", "content", "likedBy", "likeCount", "commentCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Commentaire d'un planteur sur une publication.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "ID de la publication parente." },
+        "authorId": { "type": "string", "description": "UID de l'auteur du commentaire." },
+        "authorName": { "type": "string", "description": "Nom affiché de l'auteur." },
+        "authorRegion": { "type": "string", "description": "Région de l'auteur." },
+        "text": { "type": "string", "description": "Contenu du commentaire." },
+        "visibility": { "type": "string", "enum": ["community"], "description": "Visibilité communautaire." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["postId", "authorId", "authorName", "authorRegion", "text", "visibility", "createdAt"]
+    },
+    "GuideOrder": {
+      "title": "GuideOrder",
+      "description": "Commande manuelle Wave (https://pay.wave.com/m/M_mC8hSNzT5XjW/c/ci/?amount=500) confirmée par capture WhatsApp (01 53 31 72 98) en attente de validation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID de l'acheteur." },
+        "guideId": { "type": "string", "description": "Identifiant du guide." },
+        "guideTitle": { "type": "string", "description": "Titre du guide." },
+        "amountFcfa": { "type": "integer", "description": "Montant en FCFA (500 FCFA)." },
+        "paymentMethod": { "type": "string", "enum": ["wave"], "description": "Paiement exclusivement par Wave." },
+        "payerPhone": { "type": "string", "description": "Numéro de téléphone Wave du payeur." },
+        "referenceCode": { "type": "string", "description": "Code de référence interne généré." },
+        "transactionRef": { "type": "string", "description": "Référence SMS Wave soumise par l'utilisateur." },
+        "status": { "type": "string", "enum": ["pending_validation", "validated", "rejected"], "description": "Statut de la commande." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "guideId", "guideTitle", "amountFcfa", "paymentMethod", "payerPhone", "referenceCode", "transactionRef", "status", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Alerte ou conseil agricole personnel.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["daily_tip", "member_activity"], "description": "Type d'alerte." },
+        "title": { "type": "string", "description": "Titre de la notification." },
+        "body": { "type": "string", "description": "Message détaillé." },
+        "readState": { "type": "boolean", "description": "Indique si l'alerte est lue." },
+        "relatedPostId": { "type": "string", "description": "Publication liée optionnelle." },
+        "actorName": { "type": "string", "description": "Auteur de l'action optionnel." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["type", "title", "body", "readState", "createdAt", "updatedAt"]
+    },
+    "DailyTip": {
+      "title": "DailyTip",
+      "description": "Conseil agricole du jour publié exclusivement par l'administrateur.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "UID de l'administrateur." },
+        "title": { "type": "string", "description": "Titre du conseil agricole du jour." },
+        "body": { "type": "string", "description": "Contenu détaillé du conseil." },
+        "cropTag": { "type": "string", "description": "Culture concernée." },
+        "visibility": { "type": "string", "enum": ["community"], "description": "Visibilité communautaire." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["authorId", "title", "body", "cropTag", "visibility", "createdAt", "updatedAt"]
+    },
+    "BannedUser": {
+      "title": "BannedUser",
+      "description": "Compte banni par l'administrateur pour non-respect de la charte.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth de l'utilisateur banni." },
+        "displayName": { "type": "string", "description": "Nom affiché au moment du bannissement." },
+        "reason": { "type": "string", "description": "Motif du bannissement." },
+        "bannedBy": { "type": "string", "description": "UID de l'administrateur." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "reason", "bannedBy", "createdAt"]
+    },
+    "PostReport": {
+      "title": "PostReport",
+      "description": "Signalement d'une publication communautaire pour modération par l'administrateur.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "postAuthorId": { "type": "string" },
+        "postAuthorName": { "type": "string" },
+        "postCropTag": { "type": "string" },
+        "postSnippet": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "postAuthorId", "postAuthorName", "postCropTag", "postSnippet", "reporterId", "reporterName", "reason", "status", "createdAt"]
+    },
+    "SponsoredAd": {
+      "title": "SponsoredAd",
+      "description": "Publicité d'article d'un utilisateur publiée exclusivement par l'administrateur pour 1, 7 ou 30 jours.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priceFcfa": { "type": "integer" },
+        "sellerName": { "type": "string" },
+        "location": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "photoData": { "type": "string" },
+        "cropTag": { "type": "string" },
+        "durationDays": { "type": "integer", "enum": [1, 7, 30] },
+        "active": { "type": "boolean" },
+        "startsAtMillis": { "type": "integer" },
+        "expiresAtMillis": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["community"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdBy", "title", "description", "sellerName", "cropTag", "durationDays", "active", "startsAtMillis", "expiresAtMillis", "visibility", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Demande de parrainage donnant droit à 1 mois gratuit de Compte Vérifié pour le parrain et le filleul après validation administrateur.",
+      "type": "object",
+      "properties": {
+        "referrerUserId": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "validated", "rejected"] },
+        "rewardDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUserId", "referrerCode", "referredUserId", "referredName", "status", "rewardDays", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profils agricoles privés (propriétaire et administrateur uniquement)."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Alertes et conseils agricoles personnels."
+    },
+    "/public_members/{userId}": {
+      "schema": { "$ref": "#/entities/PublicMember" },
+      "description": "Projection publique des membres avec champs masquables et étoiles d'activité."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Fil d'actualité communautaire avec photos (5) et vidéos (5)."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Commentaires sur les publications."
+    },
+    "/guide_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/GuideOrder" },
+      "description": "Commandes Wave manuelles confirmées via WhatsApp."
+    },
+    "/daily_tips/{tipId}": {
+      "schema": { "$ref": "#/entities/DailyTip" },
+      "description": "Conseils agricoles du jour réservés à l'administrateur."
+    },
+    "/banned_users/{userId}": {
+      "schema": { "$ref": "#/entities/BannedUser" },
+      "description": "Utilisateurs bannis par l'administrateur."
+    },
+    "/post_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PostReport" },
+      "description": "Signalements de publications envoyés par les membres à l'administrateur."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/SponsoredAd" },
+      "description": "Espace publicitaire défilant (1, 7 ou 30 jours) géré exclusivement par l'administrateur."
+    },
+    "/admin_audit_logs/{logId}": {
+      "description": "Journal immuable des actions sensibles d'administration (lecture et ajout réservés à l'administrateur, modification et suppression interdites)."
+    },
+    "/admin_contents/{contentId}": {
+      "description": "Contenus CMS agricoles (cultures, fiches, maladies, calendrier cultural; brouillon, publié, archivé)."
+    },
+    "/market_prices/{priceId}": {
+      "description": "Prix des marchés agricoles en FCFA avec unité, date et source."
+    },
+    "/support_tickets/{ticketId}": {
+      "description": "Questions et photos d'assistance des membres avec réponses et statuts administrateur."
+    },
+    "/admin_notifications/{notifId}": {
+      "description": "Notifications ciblées et programmées par région ou culture (administrateur uniquement)."
+    },
+    "/shop_manuals/{manualId}": {
+      "description": "Manuels et tarifs de la boutique gérés par l'administrateur."
+    },
+    "/admin_backups/{backupId}": {
+      "description": "Sauvegardes JSON vérifiables et restaurables (administrateur uniquement)."
+    },
+    "/admin_settings/{settingId}": {
+      "description": "Paramètres globaux, seuils d'alerte prix et verrou secondaire haché (administrateur uniquement)."
+    },
+    "/farm_finance_entries/{entryId}": {
+      "description": "Dépenses, revenus et ventes agricoles par parcelle ou cycle (réservé aux membres vérifiés et propriétaire)."
+    },
+    "/farm_parcels/{parcelId}": {
+      "description": "Parcelles GPS (polygone, superficie, historique de rotation) réservées aux membres vérifiés et propriétaire."
+    },
+    "/traceability_logs/{logId}": {
+      "description": "Journal de traçabilité et pratiques culturales certifiables (réservé aux membres vérifiés et propriétaire)."
+    },
+    "/user_reviews/{reviewId}": {
+      "description": "Avis et notes anti-arnaque entre membres après transaction, échange, publication ou conseil (auto-notation interdite)."
+    },
+    "/expert_subscriptions/{userId}": {
+      "description": "Abonnements payants Espace Experts (25 000 FCFA / mois, lien Wave https://pay.wave.com/m/M_mC8hSNzT5XjW/c/ci/ — capture WhatsApp 01 53 31 72 98, validation administrateur uniquement)."
+    },
+    "/expert_posts/{postId}": {
+      "description": "Alertes (épidémies, météo, bonnes pratiques), discussions et diagnostics publiés par les experts abonnés ou l'administrateur."
+    },
+    "/referral_codes/{code}": {
+      "description": "Annuaire des codes de parrainage associés à l'UID du propriétaire."
+    },
+    "/referrals/{referredUid}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Suivi des parrainages (1 mois gratuit pour le parrain et le filleul après validation administrateur)."
+    }
+  }
+}

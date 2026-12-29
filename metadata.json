@@ -1,0 +1,6 @@
+{
+  "name": "AgriCI",
+  "description": "Réseau social agricole et bibliothèque numérique hors ligne pour les planteurs de Côte d'Ivoire.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

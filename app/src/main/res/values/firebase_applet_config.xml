@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-planteur-3e155868-c52c-46ae-b5bc-22c9cef51e0b</string>
+    <string name="recaptcha_site_key" translatable="false">6Lcst00uAAAAAFY8pkzYdqC-ETK8w9kwiKyOge6w</string>
+</resources>

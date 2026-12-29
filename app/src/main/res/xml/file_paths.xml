@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path
+        name="live_media_files"
+        path="live_media/" />
+    <cache-path
+        name="live_media_cache"
+        path="live_media/" />
+    <cache-path
+        name="downloaded_guides_cache"
+        path="downloaded_guides/" />
+</paths>
